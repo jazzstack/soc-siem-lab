@@ -27,6 +27,13 @@ The default path is real local log ingestion. The optional demo command is only 
 - Node.js 18 or newer.
 - No dependency install step.
 
+## Configuration
+
+- `PORT` changes the dashboard port (default `3000`).
+- `AUTO_COLLECT=0` skips the startup collection pass; `npm start` still serves saved data.
+- `SOC_SOURCES_PATH` overrides the source config path.
+- `SOC_DATA_DIR` overrides the data directory.
+
 ## Quick start
 
 1. Review and edit `config/sources.json` for the local logs you want to collect.
@@ -52,7 +59,7 @@ npm start
 
 ## Log sources
 
-Sources are configured in `config/sources.json`. Each source has a `type` and source-specific settings.
+Sources are configured in `config/sources.json`. Each source has a `type` and source-specific settings. Common fields include `id`, `type`, `enabled`, `source`, `tags`, and `note`. Windows sources also use `channel`, `query`, and `maxEvents`.
 
 | Type | What it reads | Notes |
 | --- | --- | --- |
@@ -68,6 +75,7 @@ Collected and normalized data is persisted as JSONL:
 
 - `data/events.jsonl`
 - `data/alerts.jsonl`
+- `data/collector-state.json` (read offsets and recent IDs used for incremental collection)
 
 The `data/` directory is gitignored. Keep sensitive logs out of git and redact secrets before sharing samples, screenshots, or issue reports.
 
@@ -81,6 +89,7 @@ The local server exposes:
 - `GET /api/summary` - summary counts.
 - `GET /api/sources` - configured source status.
 - `POST /api/collect` - trigger a collection pass.
+- `POST /api/demo/run` - optional synthetic smoke test that does not persist results.
 
 ## Dashboard
 
@@ -114,3 +123,7 @@ See [Detection coverage](docs/08-detection-coverage.md) for the current rule set
 ## Optional Wazuh content
 
 The `deploy/wazuh/` directory contains optional Wazuh deployment material for a separate, more full-featured SIEM setup. It is not running as part of this project and is not required for the local collector.
+
+## License
+
+MIT. See `LICENSE`.
