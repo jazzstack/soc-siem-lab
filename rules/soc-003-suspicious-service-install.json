@@ -1,0 +1,55 @@
+{
+  "id": "SOC-003",
+  "title": "Suspicious service install from temp path",
+  "description": "Detects a service installation where the service binary is located in a temporary directory.",
+  "severity": "medium",
+  "mitre": ["T1543.003"],
+  "logsource": { "product": "windows", "service": "system" },
+  "detection": {
+    "type": "match",
+    "match": {
+      "all": [
+        { "field": "event.action", "equals": "service_install" },
+        {
+          "any": [
+            { "field": "service.path", "contains": "/tmp/" },
+            { "field": "service.path", "contains": "\\AppData\\Local\\Temp\\" }
+          ]
+        }
+      ]
+    }
+  },
+  "falsePositives": [
+    "Temporary installer services created by legitimate software during setup (rare)"
+  ],
+  "tests": [
+    {
+      "name": "Service installed from Windows temp directory",
+      "events": [
+        {
+          "timestamp": "2026-12-16T13:10:00Z",
+          "source": "windows-sysmon",
+          "event": { "action": "service_install", "outcome": "success" },
+          "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+          "service": { "name": "UpdaterSvc", "path": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe" },
+          "raw": "Service installed: UpdaterSvc C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Benign service installed from Program Files",
+      "events": [
+        {
+          "timestamp": "2026-12-16T13:11:00Z",
+          "source": "windows-sysmon",
+          "event": { "action": "service_install", "outcome": "success" },
+          "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+          "service": { "name": "ExampleAgent", "path": "C:\\Program Files\\ExampleAgent\\agent.exe" },
+          "raw": "Service installed: ExampleAgent C:\\Program Files\\ExampleAgent\\agent.exe"
+        }
+      ],
+      "expected": false
+    }
+  ]
+}

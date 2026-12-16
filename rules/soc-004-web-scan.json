@@ -1,0 +1,48 @@
+{
+  "id": "SOC-004",
+  "title": "Web scan activity",
+  "description": "Detects a burst of HTTP requests with error responses from the same source, suggesting scanning or probing.",
+  "severity": "medium",
+  "mitre": ["T1595.002"],
+  "logsource": { "product": "web", "service": "http" },
+  "detection": {
+    "type": "threshold",
+    "groupBy": ["source_ip"],
+    "count": 8,
+    "withinSeconds": 120,
+    "match": {
+      "all": [
+        { "field": "http.status", "gte": 400 }
+      ]
+    }
+  },
+  "falsePositives": [
+    "Broken client or crawler generating many 404s",
+    "Misconfigured monitoring checks against removed paths"
+  ],
+  "tests": [
+    {
+      "name": "Eight 404 requests from same source within two minutes",
+      "events": [
+        { "timestamp": "2026-12-16T14:00:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/admin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /admin 404" },
+        { "timestamp": "2026-12-16T14:00:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/login", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /login 404" },
+        { "timestamp": "2026-12-16T14:00:20Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/.env", "status": 403, "user_agent": "Mozilla/5.0" }, "raw": "GET /.env 403" },
+        { "timestamp": "2026-12-16T14:00:30Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/config", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /config 404" },
+        { "timestamp": "2026-12-16T14:00:40Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/backup.zip", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /backup.zip 404" },
+        { "timestamp": "2026-12-16T14:00:50Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/phpmyadmin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /phpmyadmin 404" },
+        { "timestamp": "2026-12-16T14:01:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/wp-admin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /wp-admin 404" },
+        { "timestamp": "2026-12-16T14:01:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/server-status", "status": 403, "user_agent": "Mozilla/5.0" }, "raw": "GET /server-status 403" }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Few 404s from same source (below threshold)",
+      "events": [
+        { "timestamp": "2026-12-16T15:00:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing1", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing1 404" },
+        { "timestamp": "2026-12-16T15:00:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing2", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing2 404" },
+        { "timestamp": "2026-12-16T15:00:20Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing3", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing3 404" }
+      ],
+      "expected": false
+    }
+  ]
+}

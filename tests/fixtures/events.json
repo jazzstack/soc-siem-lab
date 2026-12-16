@@ -1,0 +1,193 @@
+[
+  {
+    "timestamp": "2026-12-16T09:55:00Z",
+    "source": "linux-auth",
+    "event": { "action": "login_success", "outcome": "success" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.10",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Accepted password for alex from 198.51.100.10"
+  },
+  {
+    "timestamp": "2026-12-16T10:00:00Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T10:00:20Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T10:00:40Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T10:01:00Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T10:01:20Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T10:01:40Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "198.51.100.23",
+    "destination_ip": "10.10.10.5",
+    "raw": "sshd: Failed password for alex from 198.51.100.23"
+  },
+  {
+    "timestamp": "2026-12-16T12:05:00Z",
+    "source": "windows-sysmon",
+    "event": { "action": "process_create", "outcome": "success" },
+    "user": { "name": "jdoe", "domain": "LAB" },
+    "source_ip": "10.10.20.15",
+    "process": { "name": "powershell.exe", "command_line": "powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA", "parent": "cmd.exe" },
+    "raw": "Process Create: powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA"
+  },
+  {
+    "timestamp": "2026-12-16T12:06:00Z",
+    "source": "windows-sysmon",
+    "event": { "action": "process_create", "outcome": "success" },
+    "user": { "name": "jdoe", "domain": "LAB" },
+    "source_ip": "10.10.20.15",
+    "process": { "name": "powershell.exe", "command_line": "powershell.exe -File C:\\Scripts\\inventory.ps1", "parent": "explorer.exe" },
+    "raw": "Process Create: powershell.exe -File C:\\Scripts\\inventory.ps1"
+  },
+  {
+    "timestamp": "2026-12-16T13:10:00Z",
+    "source": "windows-sysmon",
+    "event": { "action": "service_install", "outcome": "success" },
+    "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+    "source_ip": "10.10.20.15",
+    "service": { "name": "UpdaterSvc", "path": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe" },
+    "raw": "Service installed: UpdaterSvc C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe"
+  },
+  {
+    "timestamp": "2026-12-16T13:11:00Z",
+    "source": "windows-sysmon",
+    "event": { "action": "service_install", "outcome": "success" },
+    "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+    "source_ip": "10.10.20.15",
+    "service": { "name": "ExampleAgent", "path": "C:\\Program Files\\ExampleAgent\\agent.exe" },
+    "raw": "Service installed: ExampleAgent C:\\Program Files\\ExampleAgent\\agent.exe"
+  },
+  {
+    "timestamp": "2026-12-16T14:00:00Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/admin", "status": 404, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /admin 404"
+  },
+  {
+    "timestamp": "2026-12-16T14:00:15Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/login", "status": 401, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /login 401"
+  },
+  {
+    "timestamp": "2026-12-16T14:00:30Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/.env", "status": 403, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /.env 403"
+  },
+  {
+    "timestamp": "2026-12-16T14:00:45Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/config", "status": 404, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /config 404"
+  },
+  {
+    "timestamp": "2026-12-16T14:01:00Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/backup.zip", "status": 404, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /backup.zip 404"
+  },
+  {
+    "timestamp": "2026-12-16T14:01:15Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/wp-admin", "status": 404, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /wp-admin 404"
+  },
+  {
+    "timestamp": "2026-12-16T14:01:30Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/phpmyadmin", "status": 404, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /phpmyadmin 404"
+  },
+  {
+    "timestamp": "2026-12-16T14:01:45Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "203.0.113.77",
+    "destination_ip": "10.10.30.10",
+    "http": { "path": "/server-status", "status": 403, "user_agent": "Mozilla/5.0" },
+    "raw": "GET /server-status 403"
+  },
+  {
+    "timestamp": "2026-12-16T16:20:00Z",
+    "source": "dns",
+    "event": { "action": "dns_query", "outcome": "success" },
+    "user": { "name": "workstation1$" },
+    "source_ip": "10.10.20.15",
+    "destination_ip": "10.10.20.53",
+    "dns": { "question": "bad.example.test" },
+    "raw": "DNS query A bad.example.test from 10.10.20.15"
+  },
+  {
+    "timestamp": "2026-12-16T16:21:00Z",
+    "source": "dns",
+    "event": { "action": "dns_query", "outcome": "success" },
+    "user": { "name": "workstation1$" },
+    "source_ip": "10.10.20.15",
+    "destination_ip": "10.10.20.53",
+    "dns": { "question": "intranet.corp.test" },
+    "raw": "DNS query A intranet.corp.test from 10.10.20.15"
+  }
+]

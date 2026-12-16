@@ -1,0 +1,53 @@
+{
+  "id": "SOC-005",
+  "title": "Known bad DNS query",
+  "description": "Detects DNS lookups for known malicious or suspicious test domains.",
+  "severity": "high",
+  "mitre": ["T1071.004"],
+  "logsource": { "product": "network", "service": "dns" },
+  "detection": {
+    "type": "match",
+    "match": {
+      "all": [
+        { "field": "dns.question", "in": ["bad.example.test", "beacon.testlab.local"] }
+      ]
+    }
+  },
+  "falsePositives": [
+    "Security testing that intentionally queries lab indicator domains"
+  ],
+  "tests": [
+    {
+      "name": "DNS query for known bad domain",
+      "events": [
+        {
+          "timestamp": "2026-12-16T16:20:00Z",
+          "source": "dns",
+          "event": { "action": "dns_query", "outcome": "success" },
+          "user": { "name": "workstation1$" },
+          "source_ip": "10.10.20.15",
+          "destination_ip": "10.10.20.53",
+          "dns": { "question": "bad.example.test" },
+          "raw": "DNS query A bad.example.test from 10.10.20.15"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Benign DNS query for internal domain",
+      "events": [
+        {
+          "timestamp": "2026-12-16T16:21:00Z",
+          "source": "dns",
+          "event": { "action": "dns_query", "outcome": "success" },
+          "user": { "name": "workstation1$" },
+          "source_ip": "10.10.20.15",
+          "destination_ip": "10.10.20.53",
+          "dns": { "question": "intranet.corp.test" },
+          "raw": "DNS query A intranet.corp.test from 10.10.20.15"
+        }
+      ],
+      "expected": false
+    }
+  ]
+}

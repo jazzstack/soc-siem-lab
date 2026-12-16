@@ -1,0 +1,51 @@
+{
+  "id": "SOC-002",
+  "title": "Encoded PowerShell command",
+  "description": "Detects PowerShell execution using encoded commands or Base64 decoding, which can hide malicious intent.",
+  "severity": "high",
+  "mitre": ["T1059.001"],
+  "logsource": { "product": "windows", "service": "sysmon" },
+  "detection": {
+    "type": "match",
+    "match": {
+      "any": [
+        { "field": "process.command_line", "contains": "-enc" },
+        { "field": "process.command_line", "contains": "FromBase64String" }
+      ]
+    }
+  },
+  "falsePositives": [
+    "Legitimate administrative scripts using encoded commands",
+    "Software deployment tools that encode PowerShell payloads"
+  ],
+  "tests": [
+    {
+      "name": "PowerShell launched with -enc flag",
+      "events": [
+        {
+          "timestamp": "2026-12-16T12:05:00Z",
+          "source": "windows-sysmon",
+          "event": { "action": "process_create", "outcome": "success" },
+          "user": { "name": "jdoe", "domain": "LAB" },
+          "process": { "name": "powershell.exe", "command_line": "powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA", "parent": "cmd.exe" },
+          "raw": "Process Create: powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Benign PowerShell script execution",
+      "events": [
+        {
+          "timestamp": "2026-12-16T12:06:00Z",
+          "source": "windows-sysmon",
+          "event": { "action": "process_create", "outcome": "success" },
+          "user": { "name": "jdoe", "domain": "LAB" },
+          "process": { "name": "powershell.exe", "command_line": "powershell.exe -File C:\\Scripts\\inventory.ps1", "parent": "explorer.exe" },
+          "raw": "Process Create: powershell.exe -File C:\\Scripts\\inventory.ps1"
+        }
+      ],
+      "expected": false
+    }
+  ]
+}
