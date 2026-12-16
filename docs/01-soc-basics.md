@@ -1,61 +1,65 @@
 ﻿# SOC basics
 
-This project is a small practice lab for security monitoring. It focuses on the work a junior analyst does after logs are collected: review events, decide what matters, and record what happened.
+This project is a small local lab for practicing the basic SOC loop: collect logs, normalize them, detect suspicious patterns, and write down what you found. It is meant to be readable and safe to run on a machine you control.
 
 ## SOC and SIEM in plain language
 
-- **SOC (security operations center):** The people, process, and daily routine for monitoring and responding to security signals. A SOC can be one person with a checklist or a full team with shifts.
-- **SIEM (security information and event management):** Software that collects logs from different sources, puts them into a common format, and applies rules to surface suspicious activity.
-- **Lab:** A safe environment where you can practice without touching production systems. In this repo, "safe" means synthetic events and no real targets.
+- **SOC (security operations center):** The people and routine for watching security signals and responding to them. A SOC can be one person with a checklist.
+- **SIEM (security information and event management):** Software that collects logs, puts them into a common shape, and helps surface patterns worth reviewing.
+- **Log collector:** A component that reads logs from a source. In this project, the collector reads local files or local Windows event logs.
 
-A useful way to remember it: the SOC is the practice, the SIEM is the tool, and the lab is the place to learn.
+A useful way to think about this repo: it is a small local collector plus simple detections. It teaches the workflow, but it is not a production SIEM.
 
 ## The analyst loop
 
-The mini SIEM in this repo follows a simple version of the analyst loop:
+This project follows a simple version of the analyst loop:
 
-1. **Collect:** The simulator emits synthetic events, such as a failed login or a suspicious process start.
-2. **Normalize:** The event is converted into a consistent shape (time, source, user, action, and structured fields).
-3. **Detect:** JSON rules look for known patterns. Some rules match one event; others count events over a time window.
-4. **Alert:** A match becomes an alert with context about why it fired.
-5. **Triage:** An analyst checks the alert, reviews the supporting events, and decides whether it is worth escalating.
-6. **Record and tune:** The outcome is written down. Noisy rules get adjusted; missing coverage becomes a backlog item.
+1. **Collect:** Read local logs from sources configured in `config/sources.json`.
+2. **Normalize:** Convert different log formats into a common event shape.
+3. **Detect:** Run JSON rules over normalized events.
+4. **Alert:** Save matches as alerts with the supporting evidence.
+5. **Triage:** Review the alert and the underlying events before making a call.
+6. **Record and tune:** Write a short incident note and adjust rules when they are noisy or unclear.
 
 ## Key terms
 
-| Term | Meaning | Example in this repo |
+| Term | Meaning | Example in this project |
 | --- | --- | --- |
-| Event | A single recorded action or observation. | One failed SSH login event for user `alex`. |
-| Alert | A signal that a rule matched and deserves review. | "Multiple failed logins" after several failed attempts. |
-| Case | The working record for investigating an alert or group of alerts. | A note that tracks evidence, verdict, and next steps. |
-| Triage | The first review pass to decide urgency and credibility. | Checking whether failed logins came from a test script or an unknown source. |
-| False positive | An alert that fired, but the activity was expected or harmless. | A demo run that intentionally triggers the failed-login rule. |
-| True positive | An alert that correctly identified suspicious or unwanted activity. | Repeated login failures that match a brute-force pattern in the lab scenario. |
-| MITRE ATT&CK | A public catalog of attacker techniques, used as a shared labeling system. | Mapping repeated login failures to `T1110.001 Password Guessing`. |
-| Sigma | A community format for sharing detection logic in a vendor-neutral way. | This repo uses JSON rules that are Sigma-inspired, not full Sigma files. |
+| Event | A single recorded observation. | A failed SSH login parsed from a syslog line. |
+| Alert | A rule match that deserves review. | Repeated failed logins from the same source and user. |
+| Normalization | Mapping source-specific fields into common fields. | A syslog line becomes an event with `event.action` and `source_ip`. |
+| Triage | The first review pass to decide what matters. | Checking whether a failed-login burst came from your own test or an unknown source. |
+| False positive | An alert that fired but the activity was expected or harmless. | A lab test that intentionally triggers a rule. |
+| True positive | An alert that correctly identified suspicious or unwanted activity. | A real brute-force pattern in logs you are authorized to review. |
+| MITRE ATT&CK | A public catalog of attacker techniques used as shared labels. | Mapping repeated login failures to `T1110.001 Password Guessing`. |
+| JSONL | JSON Lines, one JSON object per line. | `data/events.jsonl` and `data/alerts.jsonl`. |
 
-## Examples used in this lab
+## Examples relevant to this lab
 
 ### Failed logins
 
-A single failed login is common. A burst of failures for the same user and source IP is more interesting. The detection rule can count failures in a short window and raise an alert when the threshold is crossed. This is a good example of correlation: one event is noise, many events form a pattern.
+A single failed login can be normal. Many failures for the same user and source in a short window is more interesting. A local syslog file such as `/var/log/auth.log` can contain this kind of evidence.
 
-### Encoded PowerShell
+### Suspicious PowerShell
 
-PowerShell can run encoded commands for legitimate automation, but encoded commands are also used to hide intent. A rule can look for process-start events where the command line contains encoding flags. During triage, the analyst would check the user, host, parent process, and whether the command was part of an expected script.
+PowerShell can be used for normal administration, but encoded command lines are worth review. On Windows, Sysmon or related Windows event logs can provide process command-line data when those logs are enabled and accessible.
 
-### Suspicious service
+### Suspicious service installation
 
-A new or unexpected service can be a persistence mechanism. A rule can flag service creation events with unusual names or paths. The analyst's job is not to panic at the alert; it is to confirm what changed, who changed it, and whether the change matches an approved action.
+Unexpected service installs can be used for persistence. Windows System or Sysmon logs may record service-related events depending on the system configuration.
 
-## What "good" looks like
+### Web scanning noise
+
+A burst of 404 or 403 responses from one source can indicate probing. If you collect web access logs as JSONL or syslog-style records, rules can look for that pattern.
+
+## What good looks like
 
 Good SOC work is calm and evidence-based:
 
 - Start with the alert, then read the underlying events.
-- Prefer facts ("5 failed logins in 300 seconds for `admin` from `10.42.0.9`") over guesses.
-- Label uncertainty clearly.
-- Record why a rule was noisy or useful.
-- Keep detections small and understandable.
+- Prefer facts over guesses.
+- Say when context is missing.
+- Keep notes short and specific.
+- Tune rules carefully and test them after changes.
 
-This repo is meant to build those habits, not to simulate a full enterprise security stack.
+This repo is for building those habits with local, authorized logs.

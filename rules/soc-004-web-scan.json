@@ -1,7 +1,7 @@
 {
   "id": "SOC-004",
-  "title": "Web scan activity",
-  "description": "Detects a burst of HTTP requests with error responses from the same source, suggesting scanning or probing.",
+  "title": "Web scan / probing burst",
+  "description": "Detects a burst of HTTP requests returning client or server error responses from the same source IP, suggesting directory or vulnerability probing.",
   "severity": "medium",
   "mitre": ["T1595.002"],
   "logsource": { "product": "web", "service": "http" },
@@ -18,29 +18,30 @@
   },
   "falsePositives": [
     "Broken client or crawler generating many 404s",
-    "Misconfigured monitoring checks against removed paths"
+    "Misconfigured monitoring checks against removed paths",
+    "QA tests that intentionally probe non-existent routes"
   ],
   "tests": [
     {
-      "name": "Eight 404 requests from same source within two minutes",
+      "name": "Eight 404/403 requests from same source within two minutes",
       "events": [
-        { "timestamp": "2026-12-16T14:00:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/admin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /admin 404" },
-        { "timestamp": "2026-12-16T14:00:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/login", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /login 404" },
-        { "timestamp": "2026-12-16T14:00:20Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/.env", "status": 403, "user_agent": "Mozilla/5.0" }, "raw": "GET /.env 403" },
-        { "timestamp": "2026-12-16T14:00:30Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/config", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /config 404" },
-        { "timestamp": "2026-12-16T14:00:40Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/backup.zip", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /backup.zip 404" },
-        { "timestamp": "2026-12-16T14:00:50Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/phpmyadmin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /phpmyadmin 404" },
-        { "timestamp": "2026-12-16T14:01:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/wp-admin", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /wp-admin 404" },
-        { "timestamp": "2026-12-16T14:01:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/server-status", "status": 403, "user_agent": "Mozilla/5.0" }, "raw": "GET /server-status 403" }
+        { "timestamp": "2026-12-16T14:00:00Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/admin", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:00 +0000] \"GET /admin HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:00:10Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/login", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:10 +0000] \"GET /login HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:00:20Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/.env", "status": 403, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:20 +0000] \"GET /.env HTTP/1.1\" 403 162 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:00:30Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/config", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:30 +0000] \"GET /config HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:00:40Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/backup.zip", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:40 +0000] \"GET /backup.zip HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:00:50Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/phpmyadmin", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:00:50 +0000] \"GET /phpmyadmin HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:01:00Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/wp-admin", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:01:00 +0000] \"GET /wp-admin HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T14:01:10Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/server-status", "status": 403, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:14:01:10 +0000] \"GET /server-status HTTP/1.1\" 403 162 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" }
       ],
       "expected": true
     },
     {
       "name": "Few 404s from same source (below threshold)",
       "events": [
-        { "timestamp": "2026-12-16T15:00:00Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing1", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing1 404" },
-        { "timestamp": "2026-12-16T15:00:10Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing2", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing2 404" },
-        { "timestamp": "2026-12-16T15:00:20Z", "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "203.0.113.77", "http": { "path": "/missing3", "status": 404, "user_agent": "Mozilla/5.0" }, "raw": "GET /missing3 404" }
+        { "timestamp": "2026-12-16T15:00:00Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/missing1", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:15:00:00 +0000] \"GET /missing1 HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T15:00:10Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/missing2", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:15:00:10 +0000] \"GET /missing2 HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" },
+        { "timestamp": "2026-12-16T15:00:20Z", "host": { "name": "web-01.lab" }, "source": "web", "event": { "action": "http_request", "outcome": "failure" }, "source_ip": "10.10.40.80", "http": { "path": "/missing3", "status": 404, "user_agent": "Mozilla/5.0 (X11; Linux x86_64)" }, "raw": "10.10.40.80 - - [16/Dec/2026:15:00:20 +0000] \"GET /missing3 HTTP/1.1\" 404 196 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"" }
       ],
       "expected": false
     }

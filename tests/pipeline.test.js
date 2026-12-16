@@ -2,10 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runPipeline } = require('../src/pipeline');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { generateEvents } = require('../src/simulator');
+const { runPipeline } = require('../src/pipeline');
 
-test('simulator produces deterministic synthetic records', () => {
+test('simulator remains a deterministic smoke-test source', () => {
   const first = generateEvents();
   const second = generateEvents();
 
@@ -14,8 +17,15 @@ test('simulator produces deterministic synthetic records', () => {
   assert.ok(first.every((record) => record.raw && record.timestamp && record.source));
 });
 
-test('full pipeline turns raw records into alerts with evidence', () => {
-  const { events, alerts } = runPipeline();
+test('pipeline requires explicit records and never injects synthetic events', () => {
+  const result = runPipeline();
+  assert.equal(result.addedEvents, 0);
+  assert.deepEqual(result.events, []);
+  assert.deepEqual(result.alerts, []);
+});
+
+test('full pipeline turns real-shaped records into alerts with evidence', () => {
+  const { events, alerts } = runPipeline({ records: generateEvents() });
   const alertIds = new Set(alerts.map((alert) => alert.ruleId));
 
   assert.ok(events.length >= 20);
@@ -39,4 +49,25 @@ test('benign records do not create alerts on their own', () => {
   });
 
   assert.deepEqual(alerts, []);
+});
+
+test('persist mode appends normalized events and alerts to the data directory', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'soc-pipeline-'));
+  process.env.SOC_DATA_DIR = dir;
+  t.after(() => {
+    delete process.env.SOC_DATA_DIR;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const records = generateEvents();
+  const result = runPipeline({ records, persist: true });
+
+  assert.ok(fs.existsSync(path.join(dir, 'events.jsonl')));
+  assert.ok(fs.existsSync(path.join(dir, 'alerts.jsonl')));
+  assert.equal(result.events.length, records.length);
+  assert.ok(result.alerts.length > 0);
+
+  const snapshot = runPipeline();
+  assert.equal(snapshot.store.listEvents(1000).length, records.length);
+  assert.equal(snapshot.store.listAlerts().length, result.alerts.length);
 });

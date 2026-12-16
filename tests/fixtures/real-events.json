@@ -1,0 +1,185 @@
+[
+  {
+    "id": "evt-auth-001",
+    "timestamp": "2026-12-16T10:00:00Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:00:00 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54321 ssh2"
+  },
+  {
+    "id": "evt-auth-002",
+    "timestamp": "2026-12-16T10:00:31Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:00:31 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54322 ssh2"
+  },
+  {
+    "id": "evt-auth-003",
+    "timestamp": "2026-12-16T10:01:04Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:01:04 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54323 ssh2"
+  },
+  {
+    "id": "evt-auth-004",
+    "timestamp": "2026-12-16T10:01:38Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:01:38 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54324 ssh2"
+  },
+  {
+    "id": "evt-auth-005",
+    "timestamp": "2026-12-16T10:02:02Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:02:02 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54325 ssh2"
+  },
+  {
+    "id": "evt-auth-006",
+    "timestamp": "2026-12-16T10:02:29Z",
+    "source": "linux-auth",
+    "event": { "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "alex" },
+    "source_ip": "10.42.0.9",
+    "raw": "Dec 16 10:02:29 web01.lab sshd[1841]: Failed password for invalid user alex from 10.42.0.9 port 54326 ssh2"
+  },
+  {
+    "id": "evt-auth-007",
+    "timestamp": "2026-12-16T10:03:10Z",
+    "source": "linux-auth",
+    "event": { "action": "login_success", "outcome": "success" },
+    "user": { "name": "mira" },
+    "source_ip": "10.42.0.30",
+    "raw": "Dec 16 10:03:10 web01.lab sshd[1902]: Accepted publickey for mira from 10.42.0.30 port 51002 ssh2"
+  },
+  {
+    "id": "evt-win-4625-001",
+    "timestamp": "2026-12-16T10:05:00Z",
+    "source": "windows-eventlog",
+    "channel": "Security",
+    "event": { "id": 4625, "action": "login_failure", "outcome": "failure" },
+    "user": { "name": "jdoe" },
+    "source_ip": "10.42.0.21",
+    "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4625</EventID><TimeCreated SystemTime='2026-12-16T10:05:00.000000000Z'/><Computer>win01.lab</Computer></System><EventData><Data Name='TargetUserName'>jdoe</Data><Data Name='IpAddress'>10.42.0.21</Data></EventData></Event>"
+  },
+  {
+    "id": "evt-win-4688-001",
+    "timestamp": "2026-12-16T10:06:12Z",
+    "source": "windows-eventlog",
+    "channel": "Security",
+    "event": { "id": 4688, "action": "process_create", "outcome": "success" },
+    "user": { "name": "jdoe" },
+    "process": {
+      "name": "powershell.exe",
+      "command_line": "powershell.exe -nop -enc UwB0AGEAcgB0AC0AUwBsAGUAZQAcA",
+      "parent": "cmd.exe"
+    },
+    "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID><TimeCreated SystemTime='2026-12-16T10:06:12.000000000Z'/><Computer>win01.lab</Computer></System><EventData><Data Name='SubjectUserName'>jdoe</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='CommandLine'>powershell.exe -nop -enc UwB0AGEAcgB0AC0AUwBsAGUAZQAcA</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data></EventData></Event>"
+  },
+  {
+    "id": "evt-win-7045-001",
+    "timestamp": "2026-12-16T10:08:00Z",
+    "source": "windows-eventlog",
+    "channel": "System",
+    "event": { "id": 7045, "action": "service_install", "outcome": "success" },
+    "user": { "name": "SYSTEM" },
+    "service": { "name": "UpdaterSvc", "path": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe" },
+    "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Service Control Manager'/><EventID>7045</EventID><TimeCreated SystemTime='2026-12-16T10:08:00.000000000Z'/><Computer>win01.lab</Computer></System><EventData><Data Name='ServiceName'>UpdaterSvc</Data><Data Name='ImagePath'>C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe</Data><Data Name='SubjectUserName'>SYSTEM</Data></EventData></Event>"
+  },
+  {
+    "id": "evt-sysmon-001",
+    "timestamp": "2026-12-16T10:09:30Z",
+    "source": "sysmon",
+    "event": { "id": 1, "action": "process_create", "outcome": "success" },
+    "user": { "name": "jdoe" },
+    "process": {
+      "name": "powershell.exe",
+      "command_line": "powershell.exe -NoProfile -Command [Convert]::FromBase64String('SQBFAFgA')",
+      "parent": "explorer.exe"
+    },
+    "raw": "{\"event_id\":1,\"image\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"command_line\":\"powershell.exe -NoProfile -Command [Convert]::FromBase64String('SQBFAFgA')\",\"parent_image\":\"C:\\\\Windows\\\\explorer.exe\",\"user\":\"jdoe\"}"
+  },
+  {
+    "id": "evt-sysmon-002",
+    "timestamp": "2026-12-16T10:10:15Z",
+    "source": "sysmon",
+    "event": { "id": 6, "action": "service_install", "outcome": "success" },
+    "service": { "name": "HelperSvc", "path": "/tmp/helper" },
+    "raw": "{\"event_id\":6,\"service_name\":\"HelperSvc\",\"service_path\":\"/tmp/helper\",\"image\":\"/usr/bin/systemd\"}"
+  },
+  {
+    "id": "evt-web-404-001",
+    "timestamp": "2026-12-16T10:12:00Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "10.42.0.44",
+    "http": { "path": "/admin", "status": 404, "user_agent": "lab-check/1.0" },
+    "raw": "10.42.0.44 - - [16/Dec/2026:10:12:00 +0000] \"GET /admin HTTP/1.1\" 404 232 \"-\" \"lab-check/1.0\""
+  },
+  {
+    "id": "evt-web-404-002",
+    "timestamp": "2026-12-16T10:12:20Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "10.42.0.44",
+    "http": { "path": "/.env", "status": 403, "user_agent": "lab-check/1.0" },
+    "raw": "10.42.0.44 - - [16/Dec/2026:10:12:20 +0000] \"GET /.env HTTP/1.1\" 403 232 \"-\" \"lab-check/1.0\""
+  },
+  {
+    "id": "evt-web-404-003",
+    "timestamp": "2026-12-16T10:12:41Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "10.42.0.44",
+    "http": { "path": "/wp-admin", "status": 404, "user_agent": "lab-check/1.0" },
+    "raw": "10.42.0.44 - - [16/Dec/2026:10:12:41 +0000] \"GET /wp-admin HTTP/1.1\" 404 232 \"-\" \"lab-check/1.0\""
+  },
+  {
+    "id": "evt-web-404-004",
+    "timestamp": "2026-12-16T10:13:02Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "10.42.0.44",
+    "http": { "path": "/backup.zip", "status": 404, "user_agent": "lab-check/1.0" },
+    "raw": "10.42.0.44 - - [16/Dec/2026:10:13:02 +0000] \"GET /backup.zip HTTP/1.1\" 404 232 \"-\" \"lab-check/1.0\""
+  },
+  {
+    "id": "evt-web-404-005",
+    "timestamp": "2026-12-16T10:13:25Z",
+    "source": "web",
+    "event": { "action": "http_request", "outcome": "failure" },
+    "source_ip": "10.42.0.44",
+    "http": { "path": "/server-status", "status": 403, "user_agent": "lab-check/1.0" },
+    "raw": "10.42.0.44 - - [16/Dec/2026:10:13:25 +0000] \"GET /server-status HTTP/1.1\" 403 232 \"-\" \"lab-check/1.0\""
+  },
+  {
+    "id": "evt-dns-001",
+    "timestamp": "2026-12-16T10:14:00Z",
+    "source": "dns",
+    "event": { "action": "dns_query", "outcome": "success" },
+    "user": { "name": "workstation1$" },
+    "source_ip": "10.43.0.20",
+    "dns": { "question": "bad.example.test", "response": "NOERROR" },
+    "raw": "{\"client\":\"10.43.0.20\",\"query\":\"bad.example.test\",\"response\":\"NOERROR\"}"
+  },
+  {
+    "id": "evt-dns-002",
+    "timestamp": "2026-12-16T10:15:00Z",
+    "source": "dns",
+    "event": { "action": "dns_query", "outcome": "success" },
+    "user": { "name": "workstation1$" },
+    "source_ip": "10.43.0.20",
+    "dns": { "question": "intranet.lab", "response": "NOERROR" },
+    "raw": "{\"client\":\"10.43.0.20\",\"query\":\"intranet.lab\",\"response\":\"NOERROR\"}"
+  }
+]

@@ -1,19 +1,29 @@
 'use strict';
 
-const { AlertStore } = require('./alert-store');
 const { DetectionEngine, loadRules } = require('./detection-engine');
+const { appendJsonLines, loadSnapshot } = require('./file-store');
 const { normalizeEvents } = require('./normalizer');
-const { generateEvents } = require('./simulator');
 
-function runPipeline({ rules = loadRules(), records = generateEvents() } = {}) {
-  const store = new AlertStore();
+function runPipeline({ rules = loadRules(), records = [], persist = false } = {}) {
   const events = normalizeEvents(records);
   const engine = new DetectionEngine(rules);
+  const alerts = engine.evaluateAll(events);
 
-  store.addEvents(events);
-  store.addAlerts(engine.evaluateAll(events));
+  if (persist) {
+    appendJsonLines('events.jsonl', events);
+    appendJsonLines('alerts.jsonl', alerts);
+  }
 
-  return { store, events, alerts: store.listAlerts() };
+  const snapshot = loadSnapshot();
+  return {
+    store: snapshot.store,
+    events,
+    alerts,
+    addedEvents: events.length,
+    addedAlerts: alerts.length,
+    snapshotEvents: snapshot.events.length,
+    snapshotAlerts: snapshot.alerts.length
+  };
 }
 
 module.exports = { runPipeline };

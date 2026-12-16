@@ -1,7 +1,7 @@
 {
   "id": "SOC-001",
-  "title": "Linux SSH brute force",
-  "description": "Detects repeated SSH login failures from the same source and user in a short window.",
+  "title": "Linux SSH brute force (auth.log)",
+  "description": "Detects repeated SSH authentication failures for the same user and source IP in a short window, consistent with password guessing against sshd.",
   "severity": "high",
   "mitre": ["T1110.001"],
   "logsource": { "product": "linux", "service": "auth" },
@@ -18,28 +18,29 @@
   },
   "falsePositives": [
     "Users repeatedly mistyping passwords",
-    "Misconfigured automation using stale credentials"
+    "Misconfigured automation using stale credentials",
+    "Administrator lockout testing against a lab host"
   ],
   "tests": [
     {
       "name": "Six failed SSH logins from same source and user",
       "events": [
-        { "timestamp": "2026-12-16T10:00:00Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T10:00:30Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T10:01:00Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T10:01:30Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T10:02:00Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T10:02:30Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" }
+        { "timestamp": "2026-12-16T10:00:00Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:00:00 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" },
+        { "timestamp": "2026-12-16T10:00:30Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:00:30 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" },
+        { "timestamp": "2026-12-16T10:01:00Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:01:00 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" },
+        { "timestamp": "2026-12-16T10:01:30Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:01:30 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" },
+        { "timestamp": "2026-12-16T10:02:00Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:02:00 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" },
+        { "timestamp": "2026-12-16T10:02:30Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 10:02:30 jump-01.lab sshd[2412]: Failed password for alex from 10.10.30.45 port 51122 ssh2" }
       ],
       "expected": true
     },
     {
       "name": "Only four failed SSH logins (below threshold)",
       "events": [
-        { "timestamp": "2026-12-16T11:00:00Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T11:00:30Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T11:01:00Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" },
-        { "timestamp": "2026-12-16T11:01:30Z", "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "198.51.100.23", "raw": "sshd: Failed password for alex from 198.51.100.23" }
+        { "timestamp": "2026-12-16T11:00:00Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 11:00:00 jump-01.lab sshd[3011]: Failed password for alex from 10.10.30.45 port 52001 ssh2" },
+        { "timestamp": "2026-12-16T11:00:30Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 11:00:30 jump-01.lab sshd[3011]: Failed password for alex from 10.10.30.45 port 52001 ssh2" },
+        { "timestamp": "2026-12-16T11:01:00Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 11:01:00 jump-01.lab sshd[3011]: Failed password for alex from 10.10.30.45 port 52001 ssh2" },
+        { "timestamp": "2026-12-16T11:01:30Z", "host": { "name": "jump-01.lab" }, "source": "linux-auth", "event": { "action": "login_failure", "outcome": "failure" }, "user": { "name": "alex" }, "source_ip": "10.10.30.45", "raw": "Dec 16 11:01:30 jump-01.lab sshd[3011]: Failed password for alex from 10.10.30.45 port 52001 ssh2" }
       ],
       "expected": false
     }

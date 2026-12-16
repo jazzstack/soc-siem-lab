@@ -1,0 +1,61 @@
+{
+  "sources": [
+    {
+      "id": "local-authlog",
+      "type": "file-syslog",
+      "path": "data/auth.log",
+      "enabled": true,
+      "source": "linux-auth",
+      "tags": ["auth", "local-copy"],
+      "note": "Copy an authorized auth.log here for local processing."
+    },
+    {
+      "id": "system-authlog",
+      "type": "file-syslog",
+      "path": "/var/log/auth.log",
+      "enabled": true,
+      "source": "linux-auth",
+      "tags": ["auth", "system"],
+      "note": "Standard Debian/Ubuntu authentication log."
+    },
+    {
+      "id": "custom-jsonl",
+      "type": "file-jsonl",
+      "path": "data/custom-events.jsonl",
+      "enabled": true,
+      "tags": ["custom"],
+      "note": "One JSON record per line. Records may already be normalized or contain a raw field."
+    },
+    {
+      "id": "windows-security",
+      "type": "windows-eventlog",
+      "channel": "Security",
+      "enabled": false,
+      "source": "windows-eventlog",
+      "query": "*[System[(EventID=4624 or EventID=4625 or EventID=4688)]]",
+      "maxEvents": 100,
+      "tags": ["windows", "security"],
+      "note": "Reading Security may require an elevated shell."
+    },
+    {
+      "id": "windows-system",
+      "type": "windows-eventlog",
+      "channel": "System",
+      "enabled": false,
+      "source": "windows-eventlog",
+      "query": "*[System[(EventID=7045)]]",
+      "maxEvents": 50,
+      "tags": ["windows", "system"]
+    },
+    {
+      "id": "windows-sysmon",
+      "type": "windows-eventlog",
+      "channel": "Microsoft-Windows-Sysmon/Operational",
+      "enabled": false,
+      "source": "sysmon",
+      "query": "*[System[(EventID=1 or EventID=6)]]",
+      "maxEvents": 100,
+      "tags": ["windows", "sysmon"]
+    }
+  ]
+}

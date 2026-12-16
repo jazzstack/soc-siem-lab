@@ -1,7 +1,7 @@
 {
   "id": "SOC-005",
-  "title": "Known bad DNS query",
-  "description": "Detects DNS lookups for known malicious or suspicious test domains.",
+  "title": "DNS query for known-bad lab domain",
+  "description": "Detects DNS lookups for known malicious or suspicious lab indicator domains used in training and detection validation.",
   "severity": "high",
   "mitre": ["T1071.004"],
   "logsource": { "product": "network", "service": "dns" },
@@ -14,21 +14,23 @@
     }
   },
   "falsePositives": [
-    "Security testing that intentionally queries lab indicator domains"
+    "Security testing that intentionally queries lab indicator domains",
+    "Detection validation exercises using seeded indicator lists"
   ],
   "tests": [
     {
-      "name": "DNS query for known bad domain",
+      "name": "DNS query for known bad lab domain",
       "events": [
         {
           "timestamp": "2026-12-16T16:20:00Z",
+          "host": { "name": "win-ws-01.lab" },
           "source": "dns",
           "event": { "action": "dns_query", "outcome": "success" },
           "user": { "name": "workstation1$" },
           "source_ip": "10.10.20.15",
           "destination_ip": "10.10.20.53",
           "dns": { "question": "bad.example.test" },
-          "raw": "DNS query A bad.example.test from 10.10.20.15"
+          "raw": "2026-12-16T16:20:00Z client 10.10.20.15#53542: query: bad.example.test IN A + (10.10.20.53)"
         }
       ],
       "expected": true
@@ -38,13 +40,14 @@
       "events": [
         {
           "timestamp": "2026-12-16T16:21:00Z",
+          "host": { "name": "win-ws-01.lab" },
           "source": "dns",
           "event": { "action": "dns_query", "outcome": "success" },
           "user": { "name": "workstation1$" },
           "source_ip": "10.10.20.15",
           "destination_ip": "10.10.20.53",
           "dns": { "question": "intranet.corp.test" },
-          "raw": "DNS query A intranet.corp.test from 10.10.20.15"
+          "raw": "2026-12-16T16:21:00Z client 10.10.20.15#53543: query: intranet.corp.test IN A + (10.10.20.53)"
         }
       ],
       "expected": false

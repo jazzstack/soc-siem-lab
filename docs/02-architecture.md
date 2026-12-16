@@ -1,74 +1,96 @@
 ﻿# Architecture
 
-The core lab is a small, local pipeline. It turns synthetic events into reviewable alerts with dependency-free Node.js code. An optional Wazuh branch is documented separately; it is not required for the mini SIEM.
+This project is a small local pipeline. It reads logs from configured local sources, normalizes them, evaluates JSON rules, stores results as JSONL, and exposes a local API and dashboard.
 
 ## Pipeline
 
 ```mermaid
 flowchart LR
-    A[Synthetic event simulator] --> B[Normalization]
-    B --> C[JSON rule engine]
-    C --> D[Threshold correlation]
-    D --> E[In-memory alert store]
-    E --> F[API / dashboard]
-
-    G[Optional: Wazuh agent] -. lab logs .-> H[Optional: Wazuh manager/indexer]
-    H -. optional path .-> I[Optional: Wazuh dashboard]
+    A[config/sources.json] --> B[Collector]
+    B --> C[file-jsonl]
+    B --> D[file-syslog]
+    B --> E[windows-eventlog via wevtutil]
+    C --> F[Normalizer]
+    D --> F
+    E --> F
+    F --> G[JSON rule engine]
+    G --> H[Alerts]
+    F --> I[data/events.jsonl]
+    H --> J[data/alerts.jsonl]
+    I --> K[API / dashboard]
+    J --> K
 ```
-
-The Wazuh branch is shown as a separate option. The core repo does not depend on Wazuh services.
 
 ## Components
 
-### Synthetic event simulator
+### Source configuration
 
-`src/simulator.js` generates practice events on demand. They are intentionally fake and repeatable, so the same detections can be tested without real logs. The scenarios cover failed SSH logins, encoded PowerShell, service installation, web scanning, and DNS lookups.
+`config/sources.json` defines which local logs to read. Each source uses one of these types:
+
+- `file-jsonl` - reads local JSON or JSONL records.
+- `file-syslog` - reads local syslog-style lines, such as `/var/log/auth.log`.
+- `windows-eventlog` - reads Windows event logs using `wevtutil` through `execFile` (no shell). This can be used for real Windows Security, System, or Sysmon logs.
+
+The Windows Security log may require administrator privileges.
+
+### Collector
+
+The collector reads from configured sources and passes records into the pipeline. It is designed for local, authorized logs. It does not collect from remote systems by default.
+
+Collection can run in two ways:
+
+- `npm start` starts the API and dashboard and also starts the collector when `AUTO_COLLECT` is not `0`.
+- `npm run collect` runs one collection pass.
 
 ### Normalization
 
-`src/normalizer.js` converts source-specific records into a common event shape. Rules read fields such as `event.action`, `user.name`, `source_ip`, `process.command_line`, `service.path`, `http.status`, and `dns.question` without needing to parse raw logs themselves.
+Normalization converts source-specific records into a common event shape. Rules can then check fields like action, user, source IP, process command line, service path, HTTP status, or DNS question without depending on one raw log format.
 
-### JSON rule engine
+### Detection rules
 
-`src/detection-engine.js` loads rules from `rules/` and evaluates normalized events against them. The rules are Sigma-inspired, with metadata, log source, detection logic, false-positive notes, and embedded tests. They are plain JSON, not full Sigma YAML.
+Rules live in `rules/` as JSON files. The detection engine loads these rules and evaluates normalized events. Rules are readable and testable, but they are not a full Sigma implementation.
 
-### Threshold correlation
+Current rules cover common lab scenarios such as repeated SSH failures, encoded PowerShell, suspicious service installs, web scan patterns, and known bad DNS queries.
 
-Some rules need more than one event. A threshold rule groups matching events by fields such as `source_ip` and `user.name`, counts them in a time window, and raises one alert when the count reaches the configured value. The engine keeps state only for the current process.
+### Persistence
 
-### Alert store
+Events and alerts are written as JSONL:
 
-`src/alert-store.js` keeps events and alerts in memory. Each alert carries enough context for later review: rule ID, severity, time, group, evidence event IDs, and MITRE ATT&CK mapping. Restarting the server rebuilds the store from the simulator; there is no durable database.
+- `data/events.jsonl`
+- `data/alerts.jsonl`
+
+The `data/` directory is gitignored. This keeps local output out of version control and reduces the chance of committing sensitive logs.
 
 ### API and dashboard
 
-`src/server.js` exposes:
+The local server exposes:
 
-- `GET /api/health` for a simple health check.
-- `GET /api/alerts` for the current alert queue.
-- `GET /api/events?limit=200` for normalized events.
-- `POST /api/demo/run` to regenerate the synthetic dataset.
+- `GET /api/health`
+- `GET /api/events`
+- `GET /api/alerts`
+- `GET /api/summary`
+- `GET /api/sources`
+- `POST /api/collect`
 
-The dashboard in `public/` uses those endpoints to show the queue and supporting events. It is a triage practice view, not a case-management product.
+The dashboard at `http://localhost:3000` reads these endpoints and presents a simple review view.
 
 ## Data shape
 
-A normalized event produced by this lab looks like this:
+A normalized event is a structured JSON record. The exact fields depend on the source and rule needs, but the shape is meant to be consistent enough for rule matching and triage. Example:
 
 ```json
 {
   "id": "evt-0001",
   "timestamp": "2026-12-16T10:00:00.000Z",
   "source": "linux-auth",
-  "tags": ["ssh", "brute-force"],
   "event": { "action": "login_failure", "outcome": "failure" },
   "user": { "name": "admin" },
   "source_ip": "10.42.0.9",
-  "raw": "Dec 16 10:00:00 soc-lab sshd[1841]: Failed password for admin from 10.42.0.9 port 54321 ssh2"
+  "raw": "Dec 16 10:00:00 host sshd[1841]: Failed password for admin from 10.42.0.9 port 54321 ssh2"
 }
 ```
 
-An alert is a detection result, not a raw log:
+An alert is a detection result that points back to the evidence:
 
 ```json
 {
@@ -79,17 +101,17 @@ An alert is a detection result, not a raw log:
   "timestamp": "2026-12-16T10:04:00.000Z",
   "eventCount": 5,
   "group": "source_ip=10.42.0.9, user.name=admin",
-  "summary": "5 matching events in 300 seconds (source_ip=10.42.0.9, user.name=admin).",
   "evidence": ["evt-0001", "evt-0002", "evt-0003", "evt-0004", "evt-0005"],
   "mitre": ["T1110.001"]
 }
 ```
 
-IDs that include a time bucket will vary with the simulated window. Treat these values as examples, not fixed output.
+IDs and timestamps depend on the collected data.
 
 ## Design limits
 
-- **Local only:** The core pipeline is meant to run on one machine.
-- **Synthetic data:** Events are generated for learning, not collected from real systems.
-- **Simple rules:** JSON rules are readable and testable, but they are not a full Sigma implementation.
-- **No production claims:** There is no high-availability storage, access control, retention policy, or ingestion scaling in the core mini SIEM.
+- **Local only by default:** Sources are local files or local Windows event logs.
+- **Readable, not scaled:** JSONL files and a small Node.js server are easy to inspect, but they are not a production data store.
+- **Simple detection:** JSON rules are useful for learning and small checks, not full detection engineering coverage.
+- **No privileged bypass:** Some Windows logs require administrator privileges; the collector does not work around that.
+- **No production claims:** There is no built-in authentication, RBAC, retention policy, or high-availability setup.
