@@ -3,4 +3,5 @@ coverage/
 .env
 .env.*
 *.log
+data/
 .DS_Store

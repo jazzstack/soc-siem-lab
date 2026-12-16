@@ -1,7 +1,7 @@
 {
   "id": "SOC-002",
-  "title": "Encoded PowerShell command",
-  "description": "Detects PowerShell execution using encoded commands or Base64 decoding, which can hide malicious intent.",
+  "title": "Encoded PowerShell command execution",
+  "description": "Detects PowerShell process creation using encoded command flags or inline Base64 decoding, a common technique for hiding script content in endpoint telemetry.",
   "severity": "high",
   "mitre": ["T1059.001"],
   "logsource": { "product": "windows", "service": "sysmon" },
@@ -16,33 +16,36 @@
   },
   "falsePositives": [
     "Legitimate administrative scripts using encoded commands",
-    "Software deployment tools that encode PowerShell payloads"
+    "Software deployment tools that encode PowerShell payloads",
+    "Endpoint management agents that bootstrap with encoded arguments"
   ],
   "tests": [
     {
-      "name": "PowerShell launched with -enc flag",
+      "name": "Sysmon process creation with PowerShell -enc flag",
       "events": [
         {
           "timestamp": "2026-12-16T12:05:00Z",
-          "source": "windows-sysmon",
-          "event": { "action": "process_create", "outcome": "success" },
-          "user": { "name": "jdoe", "domain": "LAB" },
-          "process": { "name": "powershell.exe", "command_line": "powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA", "parent": "cmd.exe" },
-          "raw": "Process Create: powershell.exe -nop -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA"
+          "host": { "name": "win-ws-01.lab" },
+          "source": "sysmon",
+          "event": { "id": 1, "action": "process_create", "outcome": "success" },
+          "user": { "name": "jdoe" },
+          "process": { "name": "powershell.exe", "command_line": "powershell.exe -nop -w hidden -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA", "parent": "cmd.exe" },
+          "raw": "<Event><System><EventID>1</EventID><Channel>Microsoft-Windows-Sysmon/Operational</Channel></System><EventData><Data Name='Image'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='CommandLine'>powershell.exe -nop -w hidden -enc SQBFAFgAIAAoACcAdABlAHMAdAAnACkA</Data><Data Name='ParentImage'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='User'>LAB\\jdoe</Data></EventData></Event>"
         }
       ],
       "expected": true
     },
     {
-      "name": "Benign PowerShell script execution",
+      "name": "Benign PowerShell script execution from Sysmon",
       "events": [
         {
           "timestamp": "2026-12-16T12:06:00Z",
-          "source": "windows-sysmon",
-          "event": { "action": "process_create", "outcome": "success" },
-          "user": { "name": "jdoe", "domain": "LAB" },
-          "process": { "name": "powershell.exe", "command_line": "powershell.exe -File C:\\Scripts\\inventory.ps1", "parent": "explorer.exe" },
-          "raw": "Process Create: powershell.exe -File C:\\Scripts\\inventory.ps1"
+          "host": { "name": "win-ws-01.lab" },
+          "source": "sysmon",
+          "event": { "id": 1, "action": "process_create", "outcome": "success" },
+          "user": { "name": "jdoe" },
+          "process": { "name": "powershell.exe", "command_line": "powershell.exe -ExecutionPolicy Bypass -File C:\\Scripts\\inventory.ps1", "parent": "explorer.exe" },
+          "raw": "<Event><System><EventID>1</EventID><Channel>Microsoft-Windows-Sysmon/Operational</Channel></System><EventData><Data Name='Image'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='CommandLine'>powershell.exe -ExecutionPolicy Bypass -File C:\\Scripts\\inventory.ps1</Data><Data Name='ParentImage'>C:\\Windows\\explorer.exe</Data><Data Name='User'>LAB\\jdoe</Data></EventData></Event>"
         }
       ],
       "expected": false

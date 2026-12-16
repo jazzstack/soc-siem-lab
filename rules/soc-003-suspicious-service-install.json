@@ -1,7 +1,7 @@
 {
   "id": "SOC-003",
   "title": "Suspicious service install from temp path",
-  "description": "Detects a service installation where the service binary is located in a temporary directory.",
+  "description": "Detects a new Windows service installation where the service binary path points to a temporary directory, a pattern seen in persistence and staging activity.",
   "severity": "medium",
   "mitre": ["T1543.003"],
   "logsource": { "product": "windows", "service": "system" },
@@ -20,19 +20,21 @@
     }
   },
   "falsePositives": [
-    "Temporary installer services created by legitimate software during setup (rare)"
+    "Temporary installer services created by legitimate software during setup (rare)",
+    "Lab or test tooling that stages a service binary in a user temp directory"
   ],
   "tests": [
     {
-      "name": "Service installed from Windows temp directory",
+      "name": "Windows 7045 service installed from user temp directory",
       "events": [
         {
           "timestamp": "2026-12-16T13:10:00Z",
-          "source": "windows-sysmon",
+          "host": { "name": "win-ws-01.lab" },
+          "source": "windows-eventlog",
           "event": { "action": "service_install", "outcome": "success" },
-          "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+          "user": { "name": "SYSTEM" },
           "service": { "name": "UpdaterSvc", "path": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe" },
-          "raw": "Service installed: UpdaterSvc C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe"
+          "raw": "<Event><System><Provider Name='Service Control Manager'/><EventID>7045</EventID><Channel>System</Channel></System><EventData><Data Name='ServiceName'>UpdaterSvc</Data><Data Name='ImagePath'>C:\\Users\\jdoe\\AppData\\Local\\Temp\\updater.exe</Data><Data Name='ServiceType'>user mode service</Data><Data Name='StartType'>auto start</Data><Data Name='AccountName'>LocalSystem</Data></EventData></Event>"
         }
       ],
       "expected": true
@@ -42,11 +44,12 @@
       "events": [
         {
           "timestamp": "2026-12-16T13:11:00Z",
-          "source": "windows-sysmon",
+          "host": { "name": "win-ws-01.lab" },
+          "source": "windows-eventlog",
           "event": { "action": "service_install", "outcome": "success" },
-          "user": { "name": "SYSTEM", "domain": "NT AUTHORITY" },
+          "user": { "name": "SYSTEM" },
           "service": { "name": "ExampleAgent", "path": "C:\\Program Files\\ExampleAgent\\agent.exe" },
-          "raw": "Service installed: ExampleAgent C:\\Program Files\\ExampleAgent\\agent.exe"
+          "raw": "<Event><System><Provider Name='Service Control Manager'/><EventID>7045</EventID><Channel>System</Channel></System><EventData><Data Name='ServiceName'>ExampleAgent</Data><Data Name='ImagePath'>C:\\Program Files\\ExampleAgent\\agent.exe</Data><Data Name='ServiceType'>user mode service</Data><Data Name='StartType'>auto start</Data><Data Name='AccountName'>LocalSystem</Data></EventData></Event>"
         }
       ],
       "expected": false

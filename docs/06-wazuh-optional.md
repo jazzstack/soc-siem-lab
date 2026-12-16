@@ -1,49 +1,57 @@
-﻿# Optional Wazuh path
+﻿# Optional Wazuh notes
 
-The mini SIEM in this repo is for learning the detection and triage loop with minimal setup. Wazuh is a better choice when you want a real security platform with agents, rules, dashboards, and operational features.
+This project's default mode is a local log collector with simple JSON rules. Wazuh is a separate, optional platform for a fuller SIEM-style deployment. The `deploy/wazuh/` directory contains optional deployment content; none of it is running as part of this project.
 
-## When to use Wazuh instead
+## When the local collector is enough
 
-Use the mini SIEM when you want to:
+Use the local collector when you want to:
 
-- read the code end to end;
-- understand normalization, rules, and alerts in a small codebase;
-- run quick local demos with synthetic data.
+- collect and review logs on one machine;
+- read and modify a small pipeline end to end;
+- practice normalization, JSON rules, and alert triage;
+- keep everything local and gitignored under `data/`.
+
+## When to consider Wazuh
 
 Consider Wazuh when you need:
 
-- real agent-based log collection on lab hosts;
-- a mature ruleset and decoders;
-- a web dashboard and user management;
-- centralized alerting across multiple systems;
-- an environment closer to what a SOC team might operate.
+- agent-based collection across multiple lab hosts;
+- a broader ruleset and decoders;
+- a web UI with user management;
+- centralized alerting;
+- a deployment closer to a production SIEM.
 
-Do not treat Wazuh as "the easy button" for production. It still needs planning, hardening, storage, patching, and access control.
+Wazuh still needs planning, patching, storage, certificates, passwords, and access control. Do not treat it as automatic security.
 
 ## Official starting points
 
-Use the official Wazuh documentation and repository for deployment steps:
+Use official Wazuh documentation for deployment details:
 
-- Wazuh Docker deployment guide: https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html
-- Wazuh Docker deployment overview: https://documentation.wazuh.com/current/deployment-options/docker/index.html
+- Wazuh documentation: https://documentation.wazuh.com/
+- Wazuh Docker deployment options: https://documentation.wazuh.com/current/deployment-options/docker/index.html
 - Wazuh Docker repository: https://github.com/wazuh/wazuh-docker
 
-The Wazuh docs describe single-node and multi-node Docker deployments, prerequisites, and certificate/password setup. Follow the versioned instructions in those docs rather than copying a full compose file into this lab.
+Follow the versioned instructions in those docs rather than copying a full deployment into this lab.
 
-## Safe lab notes
+## Local deployment content
 
-- Deploy only in an isolated lab network or local VM environment.
-- Change default passwords and review exposed ports before starting services.
-- Do not connect production endpoints or sensitive log sources to a test deployment.
-- Keep the deployment local unless you have a clear reason and appropriate controls.
+The optional content under `deploy/wazuh/` is for separate use. It does not configure this project to send events to Wazuh, and it does not claim that a Wazuh manager, indexer, dashboard, or agent is running here.
 
-## Sample custom Wazuh rule (optional, unverified here)
+Before using it:
 
-Wazuh rules are different from this repo's JSON rules. The example below shows the shape of a custom local rule for repeated failed SSH logins. It is **not tested in this repository** and may need adjustment for your Wazuh version, decoder fields, and log format.
+- Review every port and credential.
+- Change default passwords.
+- Keep it isolated to a lab network or VM.
+- Do not connect production endpoints or sensitive log sources.
+
+## Rule differences
+
+Wazuh rules use its own XML rule/decoder format. This project's rules are JSON files evaluated by a small local engine. A rule from one system does not directly transfer to the other.
+
+Example Wazuh local rule shape for repeated SSH failures (not tested in this repository):
 
 ```xml
 <group name="local,syslog,sshd,authentication_failed,">
-  <!-- Base rule: match a failed SSH authentication event. -->
   <rule id="100100" level="5">
     <if_sid>5716</if_sid>
     <description>SSH authentication failed (lab example)</description>
@@ -53,7 +61,6 @@ Wazuh rules are different from this repo's JSON rules. The example below shows t
     <group>authentication_failed,sshd,</group>
   </rule>
 
-  <!-- Correlation: 5 failures from the same source IP within 60 seconds. -->
   <rule id="100101" level="10" frequency="5" timeframe="60">
     <if_matched_sid>100100</if_matched_sid>
     <same_srcip />
@@ -68,7 +75,14 @@ Wazuh rules are different from this repo's JSON rules. The example below shows t
 
 Notes:
 
-- `5716` is a common Wazuh SSH failed-auth rule ID in many setups, but confirm it in your deployment before relying on it.
-- Use a custom rule ID range reserved for local rules in your Wazuh version (commonly `100000`+).
-- Place custom rules in the appropriate local rules file for your deployment and test with Wazuh's rule testing tools.
-- Keep the rule scoped to lab data until you understand its false-positive rate.
+- Confirm base rule IDs such as `5716` in your Wazuh version.
+- Use a local custom rule ID range appropriate for that deployment.
+- Test rules with Wazuh's own tooling.
+- Keep initial rules scoped to lab data until you understand the false-positive rate.
+
+## Safety
+
+- Use only authorized lab systems and logs.
+- No remote collection by default in this project.
+- Do not share raw logs or credentials.
+- Redact sensitive values before publishing samples or notes.

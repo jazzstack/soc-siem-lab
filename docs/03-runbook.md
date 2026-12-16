@@ -1,136 +1,159 @@
 ﻿# Analyst runbook
 
-This runbook walks through a basic alert-triage exercise using the mini SIEM. It is a practice flow, not an incident-response policy.
+This runbook is a practical flow for using the local collector safely. It is for authorized local logs on a system you control.
 
 ## Before you start
 
-- Run the lab on an isolated machine or VM.
-- Use only synthetic data generated for this project.
-- Keep a notes file open. The [incident template](04-incident-template.md) is a good starting point.
+- Confirm you are allowed to read the logs you configure.
+- Keep the scope local. Do not point this project at remote systems by default.
+- Review `config/sources.json` before collecting.
+- Keep sensitive logs out of git. `data/` is gitignored, but be careful with copied samples and screenshots.
 
-## Step 1: Start the lab
+## Step 1: Configure sources
 
-From the repo root:
+Edit `config/sources.json` and enable only the sources you need.
+
+Examples of source types:
+
+- `file-jsonl` for local JSON/JSONL logs.
+- `file-syslog` for local syslog-style files such as `/var/log/auth.log`.
+- `windows-eventlog` for local Windows Security, System, or Sysmon logs.
+
+Notes:
+
+- `windows-eventlog` uses `wevtutil` through `execFile` (no shell).
+- Reading the Windows Security log may require administrator privileges.
+- If a source is not available on your system, disable it or point it to a local file you own.
+
+## Step 2: Start the app
+
+From the project root:
 
 ```bash
 npm start
 ```
 
-Expected observations:
+Expected result:
 
-- The terminal prints `Mini SOC lab running at http://localhost:3000`.
-- It also shows how many events were loaded and how many alerts were raised.
-- No real log sources are contacted.
+- The API and dashboard start on `http://localhost:3000` (unless `PORT` is set).
+- The collector also starts when `AUTO_COLLECT` is not `0`.
 
-If the port is already in use, stop the other process or set the `PORT` environment variable before starting the server.
+If you only want one collection pass without the server, use:
 
-## Step 2: Generate demo data
+```bash
+npm run collect
+```
 
-The server loads demo data at startup. To see the same result in the terminal, run this in a second terminal:
+## Step 3: Optional smoke test
+
+If you need to confirm the pipeline works without real logs, run:
 
 ```bash
 npm run demo
 ```
 
+This is an optional synthetic smoke test. It is not the default workflow and does not replace collecting real local logs.
+
+## Step 4: Check health and source status
+
+Use the API or dashboard to confirm the collector is working.
+
+Useful endpoints:
+
+- `GET /api/health`
+- `GET /api/sources`
+- `GET /api/summary`
+
 Expected observations:
 
-- Five alerts are printed with rule IDs, severity, timestamps, and evidence IDs.
-- The command is read-only with respect to the running server; it does not change the dashboard data.
+- Health reports the service is up.
+- Source status shows which configured sources were read or skipped.
+- Summary counts change after collection.
 
-To regenerate data inside the running dashboard, click **Run demo data** in the page header instead.
+## Step 5: Trigger collection when needed
 
-## Step 3: Open the dashboard
+If you want to run collection on demand while the server is running:
 
-Open <http://localhost:3000> in a browser.
+```bash
+curl -X POST http://localhost:3000/api/collect
+```
 
-Expected observations:
+You can also use any local HTTP client. The endpoint is `POST /api/collect`.
 
-- The summary cards show event, alert, high-severity, and rule counts.
-- The alert queue shows title, severity, rule ID, group, and evidence for each alert.
-- The normalized events table shows the parsed fields behind those alerts.
+## Step 6: Review alerts
 
-There is no separate alert detail page. Read the alert row together with the event table below it.
+Open `http://localhost:3000` and review the alert list.
 
-## Step 4: Pick one alert
+For each alert, record:
 
-Start with `SOC-001`, the Linux SSH brute-force alert.
+- Rule ID and title.
+- Severity.
+- Time.
+- Group or affected entity.
+- Evidence event IDs.
 
-Record:
+Then inspect the supporting events through the dashboard or `GET /api/events`.
 
-- Alert ID and title.
-- Rule ID and severity.
-- Alert time and group.
-- Affected user and source IP from the group field.
+## Step 7: Verify before deciding
 
-## Step 5: Verify the underlying events
-
-Do not trust the alert title alone. Find the evidence IDs from the alert row in the event table.
+Do not trust an alert title by itself. Check the underlying events.
 
 Questions to answer:
 
-- How many failed login events are listed as evidence?
-- Are they for the same user and source IP?
-- Did a successful login follow the failures?
-- Is the activity part of the scenario you generated?
-
-Expected observations:
-
-- The evidence IDs exist in the event table.
-- Their action is `login_failure`.
-- Their user and source IP match the alert group.
-- A separate `login_success` event appears shortly after the failures.
-
-## Step 6: Decide true positive or false positive
+- Do the event timestamps and fields support the alert?
+- Is the activity expected for this system?
+- Is there missing context (for example, no source host, incomplete log, or missing parent process)?
+- Could this be a test, admin action, or broken client?
 
 Use a simple verdict:
 
-| Verdict | When to use it | Example |
-| --- | --- | --- |
-| True positive | The rule correctly identified the intended suspicious pattern. | Five failed logins cross the threshold in the demo scenario. |
-| False positive | The rule fired on expected or harmless activity. | A test account intentionally generated failures during setup. |
-| Needs context | The signal is real but the meaning is unclear. | One encoded PowerShell event with no surrounding activity. |
+| Verdict | When to use it |
+| --- | --- |
+| True positive | The alert correctly identified suspicious or unwanted activity. |
+| False positive | The alert fired on expected or harmless activity. |
+| Needs context | The signal is real but you cannot decide yet. |
 
-Write down the reason for the verdict. "Looks bad" is not enough; "5 failed logins for `admin` from `10.42.0.9` within 300 seconds" is.
+## Step 8: Write a case note
 
-## Step 7: Write a case note
+Use [Incident template](04-incident-template.md).
 
-Use [docs/04-incident-template.md](04-incident-template.md) and fill in:
+Include:
 
-- Summary of what was detected.
-- Scope: user, source IP, and log source.
-- Timeline of key events.
-- Evidence: alert ID and event IDs.
-- Verdict and next action.
+- What was detected.
+- Which local source it came from.
+- The exact event evidence.
+- Your verdict and confidence.
+- Any follow-up action or rule tuning.
 
-Keep the note factual. If you did not observe something, mark it as unknown.
+Do not paste secrets or sensitive raw logs into shared notes. Redact as needed.
 
-## Step 8: Tune the rule
+## Step 9: Tune and validate
 
-If the alert was noisy or missed context, adjust the rule carefully.
-
-Examples:
-
-- Raise the failed-login threshold if normal lab demos trigger too easily.
-- Narrow the encoded PowerShell rule to ignore a known-safe test command.
-- Add a better description or false-positive note so triage is faster.
-
-When changing a rule, also update its embedded `tests` with the expected result. Then run:
+If you change a rule or source configuration:
 
 ```bash
 npm run validate:rules
 npm test
 ```
 
-Expected observations:
+If you changed collection behavior, also run a fresh collection pass:
 
-- Rule validation passes, including positive and negative self-tests.
-- Tests still pass.
-- Re-running the demo produces the intended alert behavior.
+```bash
+npm run collect
+```
+
+## Troubleshooting
+
+- **No events collected:** Check file paths in `config/sources.json`, file permissions, and source type.
+- **Windows event log errors:** Confirm the channel name exists and run with sufficient privileges for Security logs.
+- **No alerts:** That can be normal. Confirm events were collected and rules match the normalized fields.
+- **Unexpected alerts:** Review the rule, the normalized event fields, and the raw source record. Adjust carefully and re-test.
+- **Sensitive data concerns:** Stop collection, remove local `data/` output if needed, and redact before sharing.
 
 ## Closeout
 
-A good practice run ends with three artifacts:
+A good run ends with:
 
 - A short case note.
 - A clear verdict.
-- One small improvement: rule tuning, a better note, or a backlog item.
+- One next step: fix a source, tune a rule, or document a gap.

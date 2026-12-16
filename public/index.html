@@ -10,14 +10,14 @@
 <body>
   <header class="topbar">
     <div>
-      <p class="eyebrow">Synthetic security operations lab</p>
+      <p class="eyebrow">Local security operations lab</p>
       <h1>Mini SOC Lab</h1>
-      <p class="subtitle">Collect events. Evaluate detections. Triage alerts.</p>
+      <p class="subtitle">Collect authorized logs. Evaluate detections. Triage alerts.</p>
     </div>
     <div class="actions">
-      <span class="badge">No real targets</span>
+      <span class="badge">Authorized local logs</span>
       <button id="refresh-button" type="button">Refresh</button>
-      <button id="demo-button" class="primary" type="button">Run demo data</button>
+      <button id="collect-button" class="primary" type="button">Collect now</button>
     </div>
   </header>
 
@@ -74,7 +74,7 @@
           <h2>Normalized events</h2>
           <p>Latest 200 events after parsing and normalization.</p>
         </div>
-        <span class="muted">synthetic lab data</span>
+        <span class="muted">collected from configured sources</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -95,10 +95,35 @@
         </table>
       </div>
     </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Collection sources</h2>
+          <p>Configured in <code>config/sources.json</code>. Disabled sources are left off.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Type</th>
+              <th>Enabled</th>
+              <th>Location</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="source-body">
+            <tr><td colspan="5" class="empty">Loading sources…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <footer>
-    <p>Mini SOC Lab is a teaching project. It uses synthetic events and is not a production SIEM.</p>
+    <p>This is a readable local collector, not a production SIEM. Use only logs you own or are authorized to process; redact secrets before sharing.</p>
   </footer>
 </body>
 </html>

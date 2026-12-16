@@ -1,38 +1,41 @@
 ﻿# Roadmap
 
-This roadmap is honest about scope. The core value of this repo is a small, readable SOC/SIEM practice loop. Items below are grouped by what exists now and what would be future work.
+This roadmap keeps the project honest. The current value is a small, readable local log collector with simple detections. Items below are grouped by what exists now and what would be future work.
 
 ## Exists now
 
-- **Synthetic event simulator:** Generates practice security events so the lab can run without real data.
-- **Normalization step:** Converts events into a consistent shape for detection.
-- **JSON detection rules:** Sigma-inspired rules stored as JSON and checked with validation.
-- **Threshold correlation:** Supports count-over-time patterns such as repeated failed logins.
-- **Alerts, dashboard, and API:** Basic surfaces for reviewing detection results.
-- **Tests and CI:** Automated checks for rule structure and core behavior.
-- **Documentation and runbook:** Beginner explanation, architecture notes, triage flow, and incident template.
-- **Optional Wazuh notes:** Guidance for trying a real platform separately from the mini SIEM.
+- **Local log ingestion:** Reads configured local sources from `config/sources.json`.
+- **Source types:** `file-jsonl`, `file-syslog`, and `windows-eventlog`.
+- **Windows event collection:** Uses `wevtutil` through `execFile` (no shell) for local Windows channels such as Security, System, and Sysmon.
+- **Normalization:** Converts collected records into a common event shape.
+- **JSON detection rules:** Readable rules with validation and self-tests.
+- **JSONL persistence:** Writes `data/events.jsonl` and `data/alerts.jsonl` (gitignored).
+- **Local API and dashboard:** Basic endpoints and a local review view at `http://localhost:3000`.
+- **Manual and automatic collection:** `npm run collect` for one pass; `npm start` can auto-collect when `AUTO_COLLECT` is not `0`.
+- **Optional smoke test:** `npm run demo` for synthetic pipeline checks.
 
 ## Next improvements
 
-- **More log sources:** Add synthetic cloud audit, firewall, identity-provider, Windows Registry, and network-connection events. Keep them synthetic and clearly labeled.
-- **Better rule coverage:** Expand rules for the included scenarios and document expected false positives.
-- **Case management:** Let an analyst attach notes, status, and verdicts to an alert or case.
-- **Timeline view:** Show related events before and after an alert in one place.
-- **Rule tuning workflow:** Make it easier to test a rule change against sample events and record why it changed.
+- **Better source health reporting:** Clearer per-source errors, last-run times, and record counts.
+- **More normalization coverage:** Better field extraction for common Windows, syslog, and JSON log shapes.
+- **Safer config validation:** Stronger checks for `config/sources.json` with helpful error messages.
+- **Rule coverage:** More rules mapped to the real log sources this collector supports.
+- **Triage workflow:** Better filtering, alert status, and notes in the local UI.
+- **Data handling controls:** Simple options for local retention limits and redaction guidance.
 
 ## Future (larger scope)
 
-- **Authentication and RBAC:** Add user accounts and role-based access if the project ever grows beyond a local single-user lab.
-- **Real Wazuh integration:** Connect real Wazuh alerts or agent data in an isolated lab environment, with clear setup and security warnings.
-- **ATT&CK coverage dashboard:** Show which techniques are covered by rules and where coverage is missing.
-- **Retention policy:** Define how long events and alerts are kept, how they are deleted, and what data should never be collected.
-- **Import/export:** Support importing external sample logs (sanitized) and exporting cases for review.
-- **Hardening:** Add configuration validation, safer defaults, and deployment guidance only if the project becomes a hosted tool.
+- **Case management:** Track alert status, analyst notes, and verdict history.
+- **Timeline view:** Show related events before and after an alert.
+- **Additional local source types:** Only if they can be collected safely and parsed clearly.
+- **ATT&CK coverage view:** Show which techniques the current rules cover and where gaps remain.
+- **Export/import:** Sanitized sample export/import for testing and training.
+- **Hardening:** Authentication, access control, and deployment guidance only if the project becomes a hosted tool.
 
 ## Out of scope
 
 - Production SIEM replacement.
-- Real-time endpoint protection or automated blocking.
-- Offensive tooling, exploitation guides, or scanning instructions for real targets.
-- Collecting or storing sensitive production logs in this repository.
+- Always-on remote collection across networks.
+- Guaranteed detection coverage.
+- Malware, exploitation tooling, or unauthorized access workflows.
+- Storing sensitive production logs in this repository.

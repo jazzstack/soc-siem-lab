@@ -1,0 +1,176 @@
+<!--
+  Custom Wazuh local rules for the soc-siem-lab (lab / authorized use only).
+  UNVERIFIED: not deployed or tested by this repository.
+
+  Placement (typical Linux manager install): /var/ossec/etc/rules/local_rules.xml
+  Confirm the correct path and include it from ossec.conf for your deployment.
+
+  IMPORTANT: Base rule IDs (if_sid) and decoded field names vary by Wazuh version
+  and by the Windows/Sysmon decoder in use. Test every rule with wazuh-logtest
+  (or the rule test tool for your version) before relying on it.
+
+  Custom rule IDs: 100000+ (reserved for local rules in common Wazuh setups).
+-->
+<group name="local,windows,security,sysmon,soc_siem_lab,">
+
+  <!-- ============================================================
+       1) Windows Security 4625 - repeated failed logons (same source IP)
+       MITRE ATT&CK: T1110.001 (Password Guessing) / T1110 (Brute Force)
+       Mirrors soc-siem-lab SOC-001 concept for Windows logons.
+       ============================================================ -->
+
+  <!--
+    Base rule: a single Windows failed logon (Security event 4625).
+    if_sid 60122 is the common Wazuh rule for "Logon failure - Unknown user or bad password"
+    in many 4.x rulesets; 60103/60104/60105 also cover 4625 subcases. Confirm which
+    base rule fires in your environment with wazuh-logtest using a real 4625 event.
+    Alternatively match directly on win.system.eventID == 4625 if your decoder exposes it.
+  -->
+  <rule id="100100" level="5">
+    <if_sid>60122</if_sid>
+    <field name="win.system.eventID">^4625$</field>
+    <description>Windows: failed logon (Security 4625) (lab rule)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failed,windows_logon,</group>
+  </rule>
+
+  <!--
+    Correlation: 5 failed logons from the same source IP within 120 seconds.
+    same_srcip groups on the source IP extracted by the Windows decoder (commonly
+    win.eventdata.ipAddress). If your decoder uses a different field name, the
+    grouping will not work as intended - verify with wazuh-logtest.
+
+    Tuning: raise frequency/timeframe for noisy environments; lower for stricter lab
+    detection. Consider adding <same_field>win.eventdata.targetUserName</same_field>
+    if you want to correlate per target account as well.
+  -->
+  <rule id="100101" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_srcip />
+    <description>Windows: multiple failed logons from same source IP (possible brute force) (lab rule)</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,bruteforce,windows_logon,</group>
+  </rule>
+
+  <!-- ============================================================
+       2) Windows Security 4688 - process creation with encoded PowerShell
+       MITRE ATT&CK: T1059.001 (PowerShell), T1027 (Obfuscated Files/Information)
+       Mirrors soc-siem-lab SOC-002.
+       ============================================================ -->
+
+  <!--
+    Security 4688 requires "Audit Process Creation" to be enabled, and command-line
+    logging (Include command line in process creation events) to capture the command
+    line in win.eventdata.commandLine. Without command-line logging this rule cannot
+    match.
+
+    if_sid 60106 is a common base rule for Windows process creation in 4.x; confirm
+    the base rule ID for your version. The field name for the command line is commonly
+    win.eventdata.commandLine (Wazuh 4.x Windows decoder).
+  -->
+  <rule id="100110" level="12">
+    <if_sid>60106</if_sid>
+    <field name="win.system.eventID">^4688$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)( -enc | -encodedcommand |FromBase64String)</field>
+    <description>Windows: process creation with encoded PowerShell command line (Security 4688) (lab rule)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>process_creation,powershell,</group>
+  </rule>
+
+  <!-- ============================================================
+       3) Windows System 7045 - service installed from a Temp path
+       MITRE ATT&CK: T1543.003 (Windows Service)
+       Mirrors soc-siem-lab SOC-003.
+       ============================================================ -->
+
+  <!--
+    System event 7045 is logged when a new service is installed. The service image
+    path is commonly decoded as win.eventdata.imagePath.
+
+    No stable if_sid is assumed here because base rules for 7045 vary across rulesets;
+    we match directly on the channel/event ID. If your deployment already has a base
+    rule for 7045, you may add <if_sid>...</if_sid> to chain from it.
+
+    The regex looks for common Temp path segments. Adjust for your locale/layout.
+  -->
+  <rule id="100120" level="10">
+    <if_sid>60009</if_sid>
+    <field name="win.system.eventID">^7045$</field>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)(\\AppData\\Local\\Temp\\|\\Windows\\Temp\\|\\Temp\\)</field>
+    <description>Windows: service installed from a Temp path (System 7045) (lab rule)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>service_install,windows_service,</group>
+  </rule>
+
+  <!--
+    Fallback variant that does not depend on if_sid 60009. Some deployments use
+    different base rule IDs for the System channel. This rule matches on the event
+    ID and image path directly. Keep one of 100120/100121 active to avoid duplicate
+    alerts; disable or remove the one that does not fit your ruleset.
+  -->
+  <rule id="100121" level="10">
+    <field name="win.system.channel">^System$</field>
+    <field name="win.system.eventID">^7045$</field>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)(\\AppData\\Local\\Temp\\|\\Windows\\Temp\\|\\Temp\\)</field>
+    <description>Windows: service installed from a Temp path (System 7045, channel match) (lab rule)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>service_install,windows_service,</group>
+  </rule>
+
+  <!-- ============================================================
+       4) Sysmon Event ID 1 - process creation with encoded PowerShell
+       MITRE ATT&CK: T1059.001 (PowerShell), T1027 (Obfuscated Files/Information)
+       Mirrors soc-siem-lab SOC-002 (Sysmon telemetry source).
+       ============================================================ -->
+
+  <!--
+    Requires Sysmon installed on the Windows agent and the Microsoft-Windows-Sysmon/
+    Operational channel collected (see ossec.conf.snippet).
+
+    Base Sysmon rule IDs vary widely by Wazuh version (e.g. 61600-range in some 4.x
+    rulesets, or 92000-range / community rules in others). Confirm the Sysmon process
+    creation base rule in your deployment. The command line field is commonly
+    win.eventdata.commandLine for Sysmon events decoded by Wazuh's Windows decoder.
+  -->
+  <rule id="100130" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)( -enc | -encodedcommand |FromBase64String)</field>
+    <description>Sysmon: process creation with encoded PowerShell command line (Event ID 1) (lab rule)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>sysmon,process_creation,powershell,</group>
+  </rule>
+
+  <!--
+    Fallback Sysmon variant matching on the channel/provider instead of a group.
+    Use this if your ruleset does not tag Sysmon Event ID 1 with group sysmon_event1.
+    Keep one of 100130/100131 active to avoid duplicate alerts.
+  -->
+  <rule id="100131" level="12">
+    <field name="win.system.channel">^Microsoft-Windows-Sysmon/Operational$</field>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)( -enc | -encodedcommand |FromBase64String)</field>
+    <description>Sysmon: process creation with encoded PowerShell command line (Event ID 1, channel match) (lab rule)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>sysmon,process_creation,powershell,</group>
+  </rule>
+
+</group>

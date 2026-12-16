@@ -3,10 +3,14 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { collectAll, loadSources, summarizeSources } = require('./collector');
+const { loadRules } = require('./detection-engine');
+const { loadSnapshot } = require('./file-store');
 const { runPipeline } = require('./pipeline');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const AUTO_COLLECT = process.env.AUTO_COLLECT !== '0';
 
 const STATIC_FILES = {
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
@@ -15,7 +19,7 @@ const STATIC_FILES = {
   '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' }
 };
 
-let current = runPipeline();
+let current = loadSnapshot();
 
 function sendJson(response, status, payload) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -29,8 +33,7 @@ function sendStatic(response, pathname) {
     return;
   }
 
-  const filePath = path.join(PUBLIC_DIR, asset.file);
-  fs.readFile(filePath, (error, content) => {
+  fs.readFile(path.join(PUBLIC_DIR, asset.file), (error, content) => {
     if (error) {
       sendJson(response, 500, { error: 'Could not load dashboard asset' });
       return;
@@ -50,6 +53,22 @@ function readBody(request) {
     request.on('end', () => resolve(body));
     request.on('error', reject);
   });
+}
+
+async function collectNow() {
+  const collection = await collectAll();
+  const result = runPipeline({ records: collection.records, persist: true });
+  current = loadSnapshot();
+
+  return {
+    ok: true,
+    collected: collection.records.length,
+    addedAlerts: result.addedAlerts,
+    sources: collection.sourceResults,
+    errors: collection.errors,
+    totalEvents: current.events.length,
+    totalAlerts: current.alerts.length
+  };
 }
 
 async function handleRequest(request, response) {
@@ -73,13 +92,42 @@ async function handleRequest(request, response) {
       return;
     }
 
+    if (request.method === 'GET' && pathname === '/api/summary') {
+      const severities = { low: 0, medium: 0, high: 0, critical: 0 };
+      for (const alert of current.alerts) {
+        if (Object.prototype.hasOwnProperty.call(severities, alert.severity)) {
+          severities[alert.severity] += 1;
+        }
+      }
+      sendJson(response, 200, {
+        events: current.events.length,
+        alerts: current.alerts.length,
+        rules: loadRules().length,
+        bySeverity: severities
+      });
+      return;
+    }
+
+    if (request.method === 'GET' && pathname === '/api/sources') {
+      sendJson(response, 200, summarizeSources(loadSources()));
+      return;
+    }
+
+    if (request.method === 'POST' && pathname === '/api/collect') {
+      await readBody(request);
+      sendJson(response, 200, await collectNow());
+      return;
+    }
+
     if (request.method === 'POST' && pathname === '/api/demo/run') {
       await readBody(request);
-      current = runPipeline();
+      const { generateEvents } = require('./simulator');
+      const result = runPipeline({ records: generateEvents(), persist: false });
       sendJson(response, 200, {
         ok: true,
-        events: current.events.length,
-        alerts: current.alerts.length
+        smokeTest: true,
+        events: result.addedEvents,
+        alerts: result.addedAlerts
       });
       return;
     }
@@ -98,10 +146,22 @@ async function handleRequest(request, response) {
 const server = http.createServer(handleRequest);
 
 if (require.main === module) {
-  server.listen(PORT, () => {
-    console.log(`Mini SOC lab running at http://localhost:${PORT}`);
-    console.log(`${current.events.length} events loaded, ${current.alerts.length} alerts raised.`);
-  });
+  (async () => {
+    try {
+      if (AUTO_COLLECT) {
+        const result = await collectNow();
+        if (result.errors.length) console.warn(`Collection warnings: ${result.errors.join(' | ')}`);
+      }
+    } catch (error) {
+      console.warn(`Initial collection skipped: ${error.message}`);
+    }
+
+    server.listen(PORT, () => {
+      console.log(`Mini SOC lab running at http://localhost:${PORT}`);
+      console.log(`${current.events.length} events loaded, ${current.alerts.length} alerts raised.`);
+      console.log('Sources are configured in config/sources.json.');
+    });
+  })();
 }
 
-module.exports = { server, handleRequest };
+module.exports = { collectNow, handleRequest, server };

@@ -1,0 +1,87 @@
+<!--
+  ossec.conf snippet (NOT a full configuration) - soc-siem-lab
+  UNVERIFIED: not deployed or tested by this repository.
+
+  This shows the relevant pieces for:
+    - including the local custom rules file (manager side)
+    - collecting Windows Event Log channels needed by the lab rules (agent side)
+
+  Merge each marked section into the correct ossec.conf. Do not replace a working
+  ossec.conf with this snippet. Paths and options vary by Wazuh version and
+  platform; confirm against the official reference for your version:
+  https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/index.html
+-->
+<ossec_config>
+  <!-- ============================================================
+       MANAGER SIDE: include local rules
+       Place local_rules.xml in the manager's rules directory (typical Linux
+       manager: /var/ossec/etc/rules/local_rules.xml). The <ruleset> block
+       below shows the include line in context. Keep existing rule includes.
+       Do NOT copy the Windows agent <localfile> entries into the manager.
+       ============================================================ -->
+  <ruleset>
+    <!-- Default rules/decoders (keep your existing entries) -->
+    <decoder_dir>ruleset/decoders</decoder_dir>
+    <rule_dir>ruleset/rules</rule_dir>
+    <rule_exclude>0215-policy_rules.xml</rule_exclude>
+    <list>etc/lists/audit-keys</list>
+
+    <!-- Local/custom rules and decoders (keep these enabled) -->
+    <decoder_dir>etc/decoders</decoder_dir>
+    <rule_dir>etc/rules</rule_dir>
+
+    <!-- The local rules file that holds the soc-siem-lab custom rules. -->
+    <!-- Default installs already include etc/rules/local_rules.xml via rule_dir;
+         if your config lists files explicitly, ensure this file is included: -->
+    <!-- <rule>etc/rules/local_rules.xml</rule> -->
+  </ruleset>
+
+  <!-- ============================================================
+       WINDOWS AGENT SIDE: log collection
+       Place these <localfile> blocks in the Windows agent ossec.conf
+       (typical: C:\Program Files (x86)\ossec-agent\ossec.conf) or deliver
+       them via centralized agent.conf. Restart/reload the agent after changes.
+       Do NOT copy the manager <ruleset> block onto an agent.
+
+       Channels required by the lab rules:
+         - Security                              -> 4625 (failed logon), 4688 (process creation)
+         - System                                -> 7045 (service installed)
+         - Microsoft-Windows-Sysmon/Operational  -> 1 (process creation)
+
+       Prerequisites (Windows-side auditing, outside Wazuh):
+         - Audit Logon / Audit Logon Failures enabled for 4625.
+         - Audit Process Creation enabled AND "Include command line in process
+           creation events" enabled for 4688 command-line capture.
+         - Sysmon installed with a configuration that logs process creation
+           (Event ID 1) for the Sysmon channel to be useful.
+       ============================================================ -->
+  <localfile>
+    <location>Security</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>System</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <localfile>
+    <location>Microsoft-Windows-Sysmon/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <!-- ============================================================
+       OPTIONAL: filter noisy channels / tune collection
+       For high-volume environments, consider eventchannel queries to limit
+       what the agent forwards (requires Wazuh version support for <query>).
+       Example (collect only 4625/4688 from Security) - confirm syntax:
+
+       <localfile>
+         <location>Security</location>
+         <log_format>eventchannel</log_format>
+         <query>Event/System[EventID=4625 or EventID=4688]</query>
+       </localfile>
+
+       Use queries with care: over-filtering can hide evidence you need.
+       ============================================================ -->
+</ossec_config>

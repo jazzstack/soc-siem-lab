@@ -1,6 +1,7 @@
 'use strict';
 
 const { runPipeline } = require('../src/pipeline');
+const { generateEvents } = require('../src/simulator');
 
 function short(value, max = 72) {
   const text = String(value || '');
@@ -8,10 +9,10 @@ function short(value, max = 72) {
 }
 
 function main() {
-  const { store, events, alerts } = runPipeline();
+  const { events, alerts } = runPipeline({ records: generateEvents(), persist: false });
 
-  console.log('Mini SOC lab demo');
-  console.log('=================');
+  console.log('Mini SOC lab smoke test');
+  console.log('=======================');
   console.log(`Normalized events: ${events.length}`);
   console.log(`Alerts raised:     ${alerts.length}`);
   console.log('');
@@ -32,7 +33,7 @@ function main() {
     console.log('');
   }
 
-  const latest = store.listEvents(5);
+  const latest = [...events].slice(0, 5);
   console.log('Most recent events');
   console.log('------------------');
   for (const event of latest) {

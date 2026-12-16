@@ -2,12 +2,14 @@
 
 const alertBody = document.getElementById('alert-body');
 const eventBody = document.getElementById('event-body');
+const sourceBody = document.getElementById('source-body');
 const eventCount = document.getElementById('event-count');
 const alertCount = document.getElementById('alert-count');
 const highCount = document.getElementById('high-count');
+const ruleCount = document.getElementById('rule-count');
 const queueStatus = document.getElementById('queue-status');
 const refreshButton = document.getElementById('refresh-button');
-const demoButton = document.getElementById('demo-button');
+const collectButton = document.getElementById('collect-button');
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -50,7 +52,7 @@ function renderAlerts(alerts) {
 
 function renderEvents(events) {
   if (!events.length) {
-    eventBody.innerHTML = '<tr><td colspan="7" class="empty">No events loaded.</td></tr>';
+    eventBody.innerHTML = '<tr><td colspan="7" class="empty">No events collected yet. Run a collection pass.</td></tr>';
     return;
   }
 
@@ -67,36 +69,58 @@ function renderEvents(events) {
   `).join('');
 }
 
+function renderSources(sources) {
+  sourceBody.innerHTML = sources.map((source) => `
+    <tr>
+      <td class="mono">${escapeHtml(source.id)}</td>
+      <td>${escapeHtml(source.type)}</td>
+      <td>${source.enabled ? 'yes' : 'no'}</td>
+      <td class="mono">${escapeHtml(source.path || source.channel || '-')}</td>
+      <td>${escapeHtml(source.note || '-')}</td>
+    </tr>
+  `).join('');
+}
+
 async function loadData(options = {}) {
   refreshButton.disabled = true;
-  demoButton.disabled = true;
-  queueStatus.textContent = options.regenerate ? 'Generating demo data…' : 'Loading…';
+  collectButton.disabled = true;
+  queueStatus.textContent = options.collect ? 'Collecting logs…' : 'Loading…';
 
   try {
-    if (options.regenerate) {
-      await fetch('/api/demo/run', { method: 'POST' });
+    let collection = null;
+    if (options.collect) {
+      collection = await fetch('/api/collect', { method: 'POST' }).then((response) => response.json());
     }
 
-    const [alerts, events] = await Promise.all([
+    const [alerts, events, summary, sources] = await Promise.all([
       fetch('/api/alerts').then((response) => response.json()),
-      fetch('/api/events?limit=200').then((response) => response.json())
+      fetch('/api/events?limit=200').then((response) => response.json()),
+      fetch('/api/summary').then((response) => response.json()),
+      fetch('/api/sources').then((response) => response.json())
     ]);
 
     renderAlerts(alerts);
     renderEvents(events);
-    eventCount.textContent = events.length;
-    alertCount.textContent = alerts.length;
-    highCount.textContent = alerts.filter((alert) => alert.severity === 'high' || alert.severity === 'critical').length;
+    renderSources(sources);
+    eventCount.textContent = summary.events;
+    alertCount.textContent = summary.alerts;
+    highCount.textContent = summary.bySeverity.high + summary.bySeverity.critical;
+    ruleCount.textContent = summary.rules;
+
+    if (collection) {
+      const suffix = collection.errors.length ? ` ${collection.errors.length} warning(s).` : '';
+      queueStatus.textContent = `Collected ${collection.collected} record(s); ${collection.addedAlerts} new alert(s).${suffix}`;
+    }
   } catch (error) {
     queueStatus.textContent = `Unable to load data: ${error.message}`;
     alertBody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(error.message)}</td></tr>`;
   } finally {
     refreshButton.disabled = false;
-    demoButton.disabled = false;
+    collectButton.disabled = false;
   }
 }
 
 refreshButton.addEventListener('click', () => loadData());
-demoButton.addEventListener('click', () => loadData({ regenerate: true }));
+collectButton.addEventListener('click', () => loadData({ collect: true }));
 
 loadData();
